@@ -1601,6 +1601,14 @@ textarea:focus {
   letter-spacing: 0.02em;
 }
 
+.joint-organizer-stats {
+  width: 100%;
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--success-text, #166534);
+  margin-top: 2px;
+}
+
 /* ---------- Compactación para móvil (cumple, formulario y asistentes) ---------- */
 
 .top-bar {

@@ -38,7 +38,7 @@
       statusActive: 'Activo',
       statusPast: 'Pasado',
       birthdayOf: 'Cumple de {name}',
-      potLabel: 'Bote',
+      potLabel: 'Por peque',
       organizerLabel: 'Encargado del bote',
       organizerShort: 'Encargado',
       copyPhone: 'Copiar teléfono',
@@ -49,6 +49,7 @@
       statParty: 'A la fiesta',
       statGift: 'En regalo',
       statCollected: 'Recaudado',
+      jointOrganizerStats: '{paid}/{total} Bizums · {amount} recaudados',
       formTitle: 'Apuntar o cambiar a mi peque',
       formDesc: 'Si ya está en la lista, escribe el mismo nombre para actualizar su asistencia o marcar el Bizum.',
       childNameLabel: 'Nombre e inicial del apellido',
@@ -248,7 +249,7 @@
       statusActive: 'Active',
       statusPast: 'Past',
       birthdayOf: '{name}’s Birthday',
-      potLabel: 'Gift pot',
+      potLabel: 'Per child',
       organizerLabel: 'Gift organizer',
       organizerShort: 'Organizer',
       copyPhone: 'Copy phone',
@@ -259,6 +260,7 @@
       statParty: 'Attending',
       statGift: 'In gift',
       statCollected: 'Collected',
+      jointOrganizerStats: '{paid}/{total} Bizums · {amount} collected',
       formTitle: 'Sign up or update my child',
       formDesc: 'If already on the list, enter the same name to update attendance or mark Bizum.',
       childNameLabel: 'First name & last initial',
@@ -1633,6 +1635,7 @@
     siblings.forEach((sib) => {
       const item = document.createElement('div');
       item.className = 'joint-organizer-item';
+      item.dataset.birthdayId = sib.id;
 
       const info = document.createElement('div');
       info.className = 'organizer-info';
@@ -1648,9 +1651,13 @@
       phoneSpan.className = 'organizer-phone';
       phoneSpan.textContent = sib.bizum_phone;
 
+      const statsSpan = document.createElement('span');
+      statsSpan.className = 'joint-organizer-stats';
+
       info.appendChild(childTag);
       info.appendChild(orgStrong);
       info.appendChild(phoneSpan);
+      info.appendChild(statsSpan);
 
       const copyBtn = createCopyPhoneButton(sib.bizum_phone);
 
@@ -1791,6 +1798,9 @@
       (r) => siblingIds.has(r.birthday_id) && r.joins_gift
     );
     const giftCount = giftParticipants.length;
+    const uniqueGiftKids = new Set(
+      giftParticipants.map((r) => normalizeActor(r.child_name || ''))
+    ).size;
     const paidRows = giftParticipants.filter((p) => p.bizum_paid);
     const paidCount = paidRows.length;
     const collected = paidRows.reduce((sum, r) => sum + (amountById.get(r.birthday_id) || 0), 0);
@@ -1798,12 +1808,29 @@
 
     els.statTotal.textContent = String(total);
     els.statParty.textContent = String(partyCount);
-    els.statGift.textContent = String(giftCount);
+    els.statGift.textContent = String(uniqueGiftKids);
     els.statCollected.textContent = formatCurrency(collected);
 
     els.progressLabel.textContent = t('progressText', { paid: paidCount, total: giftCount, pct: percent });
     els.progressFill.style.width = `${percent}%`;
     els.progressBarContainer.setAttribute('aria-valuenow', String(percent));
+
+    if (siblings.length > 1 && els.jointOrganizersBox) {
+      siblings.forEach((sib) => {
+        const statsEl = els.jointOrganizersBox.querySelector(
+          `.joint-organizer-item[data-birthday-id="${sib.id}"] .joint-organizer-stats`
+        );
+        if (!statsEl) return;
+        const sibGifts = giftParticipants.filter((r) => r.birthday_id === sib.id);
+        const sibPaid = sibGifts.filter((r) => r.bizum_paid).length;
+        const sibAmount = sibPaid * (amountById.get(sib.id) || 0);
+        statsEl.textContent = t('jointOrganizerStats', {
+          paid: sibPaid,
+          total: sibGifts.length,
+          amount: formatCurrency(sibAmount)
+        });
+      });
+    }
 
     els.listSubtitle.textContent = total === 1 ? t('kidSingular') : t('kidPlural', { n: total });
   }
