@@ -1,0 +1,424 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#FFFBF5" />
+  <meta name="description" content="Gestión sencilla y privada de cumpleaños y botes de regalo de la clase." />
+  <title>Bote de Cumples · Clase</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <!-- Aviso si falta rellenar config.js -->
+  <section id="config-warning" class="lock-screen hidden" aria-live="polite">
+    <div class="lock-card">
+      <div class="lock-icon" aria-hidden="true">⚙️</div>
+      <h1 data-i18n="configTitle">Falta configurar Supabase</h1>
+      <p class="muted" data-i18n="configDesc">
+        Abre el archivo config.js y rellena tu SUPABASE_URL y SUPABASE_ANON_KEY siguiendo las instrucciones del README.md.
+      </p>
+    </div>
+  </section>
+
+  <!-- Pantalla de bloqueo por Código de clase -->
+  <section id="lock-screen" class="lock-screen hidden" aria-label="Acceso privado de la clase">
+    <div class="lock-card">
+      <div class="lock-card-top">
+        <button id="btn-lang-lock" type="button" class="btn btn-lang" aria-label="Cambiar idioma / Switch language"><svg class="flag-icon" viewBox="0 0 60 40" aria-hidden="true"><rect width="60" height="40" fill="#012169"/><path d="M0 0 L60 40 M60 0 L0 40" stroke="#fff" stroke-width="8"/><path d="M0 0 L60 40 M60 0 L0 40" stroke="#C8102E" stroke-width="5"/><path d="M30 0 V40 M0 20 H60" stroke="#fff" stroke-width="12"/><path d="M30 0 V40 M0 20 H60" stroke="#C8102E" stroke-width="7"/></svg><span>EN</span></button>
+      </div>
+      <div class="lock-icon" aria-hidden="true">🎈</div>
+      <h1 data-i18n="lockTitle">Cumples de la Clase</h1>
+      <p class="muted" id="lock-intro" data-i18n="lockIntroCode">
+        Espacio privado para familias. Introduce el código secreto de la clase para continuar.
+      </p>
+
+      <form id="pin-form" class="stack-md" novalidate>
+        <div class="field" id="pin-field">
+          <label for="pin-input" data-i18n="classCodeLabel">Código de la clase</label>
+          <input
+            id="pin-input"
+            type="password"
+            inputmode="text"
+            autocomplete="current-password"
+            placeholder="Ej. mi-clase-2026"
+            data-i18n-placeholder="classCodePlaceholder"
+            required
+          />
+        </div>
+
+        <div class="field">
+          <label for="profile-child-input" data-i18n="profileChildLabel">Nombre de tu peque (e inicial)</label>
+          <input
+            id="profile-child-input"
+            type="text"
+            maxlength="80"
+            autocomplete="off"
+            placeholder="Ej. Sofía R."
+            data-i18n-placeholder="childPlaceholder"
+            required
+          />
+          <span class="field-hint" data-i18n="profileChildHint">Te mostraremos sus cumpleaños y lo que le falta por pagar.</span>
+        </div>
+
+        <div class="field">
+          <label for="profile-parent-input" data-i18n="profileParentLabel">Tu nombre</label>
+          <input
+            id="profile-parent-input"
+            type="text"
+            maxlength="80"
+            autocomplete="off"
+            placeholder="Ej. Laura"
+            data-i18n-placeholder="parentPlaceholder"
+            required
+          />
+          <span class="field-hint" data-i18n="profileParentHint">Quedará registrado cuando marques un Bizum como pagado.</span>
+        </div>
+
+        <p id="pin-error" class="form-error hidden" role="alert"></p>
+        <button id="pin-submit" type="submit" class="btn btn-primary btn-block" data-i18n="enterBtn">
+          Entrar
+        </button>
+      </form>
+
+      <p class="privacy-note" data-i18n="privacyNote">
+        🔒 Por privacidad de los peques, usa siempre solo el nombre e inicial del apellido.
+      </p>
+    </div>
+  </section>
+
+  <!-- Aplicación principal -->
+  <div id="app-shell" class="app-shell hidden">
+    <header class="top-bar">
+      <div class="brand">
+        <span class="brand-emoji" aria-hidden="true">🎂</span>
+        <div>
+          <h1 class="brand-title" data-i18n="brandTitle">Cumples de Clase</h1>
+          <p class="brand-subtitle" data-i18n="brandSubtitle">Botes y asistencia</p>
+        </div>
+      </div>
+      <div class="top-actions">
+        <button id="btn-lang" type="button" class="btn btn-lang" aria-label="Cambiar idioma / Switch language">
+          <svg class="flag-icon" viewBox="0 0 60 40" aria-hidden="true"><rect width="60" height="40" fill="#012169"/><path d="M0 0 L60 40 M60 0 L0 40" stroke="#fff" stroke-width="8"/><path d="M0 0 L60 40 M60 0 L0 40" stroke="#C8102E" stroke-width="5"/><path d="M30 0 V40 M0 20 H60" stroke="#fff" stroke-width="12"/><path d="M30 0 V40 M0 20 H60" stroke="#C8102E" stroke-width="7"/></svg><span>EN</span>
+        </button>
+      </div>
+    </header>
+
+    <main class="container">
+      <!-- Pestaña 1: Cumples -->
+      <div id="view-birthdays" class="tab-view stack-lg">
+        <!-- Selector de cumpleaños -->
+        <section class="card selector-card" aria-label="Selector de cumpleaños">
+          <div class="selector-head">
+            <label for="btn-open-picker" class="selector-label" data-i18n="chooseBirthday">Elige el cumpleaños</label>
+            <button id="btn-new-birthday" type="button" class="btn btn-ghost btn-sm" data-i18n="newBirthdayBtn">
+              + Nuevo cumple
+            </button>
+          </div>
+          <div class="selector-row">
+            <select id="birthday-select" class="hidden" tabindex="-1" aria-hidden="true"></select>
+            <button id="btn-open-picker" type="button" class="picker-trigger" aria-haspopup="dialog">
+              <span id="picker-trigger-text" class="picker-trigger-text">—</span>
+              <span class="picker-trigger-arrow" aria-hidden="true">▾</span>
+            </button>
+          </div>
+        </section>
+
+        <!-- Estado vacío cuando todavía no hay cumpleaños -->
+        <section id="empty-birthdays" class="card empty-card hidden">
+          <div class="empty-emoji" aria-hidden="true">🎉</div>
+          <h2 data-i18n="emptyBirthdaysTitle">Todavía no hay cumples creados</h2>
+          <p class="muted" data-i18n="emptyBirthdaysDesc">
+            Cualquier familia puede añadir el primer cumpleaños pulsando en + Nuevo cumple.
+          </p>
+        </section>
+
+        <!-- Contenido del cumpleaños seleccionado -->
+        <div id="birthday-content" class="stack-lg hidden">
+          <!-- Tarjeta resumen del cumple -->
+          <section class="card summary-card" aria-label="Resumen del cumpleaños">
+            <div class="summary-header">
+              <div>
+                <span id="summary-status" class="status-pill">Activo</span>
+                <h2 id="summary-child" class="summary-title">—</h2>
+                <p id="summary-date" class="summary-date">—</p>
+              </div>
+              <div class="amount-box">
+                <span class="amount-label" data-i18n="potLabel">Bote</span>
+                <strong id="summary-amount" class="amount-value">5 €</strong>
+              </div>
+            </div>
+
+            <p id="summary-notes" class="summary-notes hidden"></p>
+            <p id="summary-shared" class="shared-note hidden"></p>
+
+            <div id="single-organizer-box" class="organizer-box">
+              <div class="organizer-info">
+                <span class="organizer-label" data-i18n="organizerLabel">Encargado del bote</span>
+                <strong id="summary-organizer">—</strong>
+                <span id="summary-phone" class="organizer-phone">—</span>
+              </div>
+              <button id="btn-copy-phone" type="button" class="btn btn-secondary btn-sm btn-copy-icon">
+                <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+                <span class="visually-hidden" data-i18n="copyPhone">Copiar teléfono</span>
+              </button>
+            </div>
+
+            <div id="joint-organizers-box" class="joint-organizers-box hidden"></div>
+
+            <!-- Barra de progreso de pagos -->
+            <div class="progress-block">
+              <div class="progress-header">
+                <span class="progress-title" data-i18n="potProgress">Progreso del bote</span>
+                <span id="progress-label" class="progress-label">0 de 0 Bizums</span>
+              </div>
+              <div class="progress-track" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="progress-bar-container">
+                <div id="progress-fill" class="progress-fill" style="width: 0%"></div>
+              </div>
+            </div>
+
+            <!-- Contadores -->
+            <div class="stats-grid">
+              <div class="stat-item">
+                <span id="stat-total" class="stat-value">0</span>
+                <span class="stat-label" data-i18n="statTotal">Apuntados</span>
+              </div>
+              <div class="stat-item">
+                <span id="stat-party" class="stat-value">0</span>
+                <span class="stat-label" data-i18n="statParty">A la fiesta</span>
+              </div>
+              <div class="stat-item">
+                <span id="stat-gift" class="stat-value">0</span>
+                <span class="stat-label" data-i18n="statGift">En regalo</span>
+              </div>
+              <div class="stat-item stat-highlight">
+                <span id="stat-collected" class="stat-value">0 €</span>
+                <span class="stat-label" data-i18n="statCollected">Recaudado</span>
+              </div>
+            </div>
+
+            <div class="summary-actions">
+              <button id="btn-open-form" type="button" class="btn btn-primary btn-sm" data-i18n="formTitle">
+                ✋ Apuntar / Cambiar a mi peque
+              </button>
+              <button id="btn-edit-birthday" type="button" class="btn btn-secondary btn-sm" data-i18n="editBirthdayBtn">Editar</button>
+            </div>
+          </section>
+
+          <!-- Modal: Apuntar o cambiar a mi peque -->
+          <div id="participant-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="participant-modal-title">
+            <div class="modal-sheet">
+              <div class="modal-header">
+                <h2 id="participant-modal-title" data-i18n="formTitle">✋ Apuntar / Cambiar a mi peque</h2>
+                <button id="btn-close-participant" type="button" class="btn btn-icon" aria-label="Cerrar">✕</button>
+              </div>
+
+            <form id="participant-form" class="stack-md" novalidate>
+              <div class="field">
+                <label for="child-name-input" data-i18n="childNameLabel">Nombre e inicial del apellido</label>
+                <input
+                  id="child-name-input"
+                  type="text"
+                  maxlength="80"
+                  autocomplete="off"
+                  placeholder="Ej. Sofía R."
+                  data-i18n-placeholder="childPlaceholder"
+                  required
+                />
+                <span class="field-hint" data-i18n="childNameHint">Solo nombre e inicial por privacidad (sin apellidos completos).</span>
+              </div>
+
+              <div class="toggles-group">
+                <label class="toggle-row" for="toggle-party">
+                  <span class="toggle-text">
+                    <strong data-i18n="attendsPartyQ">¿Va a la fiesta?</strong>
+                    <span class="muted small" data-i18n="attendsPartyHint">Confirma si asistirá a la celebración</span>
+                  </span>
+                  <span class="switch">
+                    <input id="toggle-party" type="checkbox" checked />
+                    <span class="slider"></span>
+                  </span>
+                </label>
+
+                <!-- Un bloque de regalo + Bizum por cada cumpleañero de la fiesta -->
+                <div id="pots-container" class="pots-container"></div>
+              </div>
+
+              <p id="participant-error" class="form-error hidden" role="alert"></p>
+
+              <button id="participant-submit" type="submit" class="btn btn-primary btn-block" data-i18n="saveResponseBtn">
+                Guardar respuesta
+              </button>
+            </form>
+            </div>
+          </div>
+
+          <!-- Lista de participantes -->
+          <section class="card list-card" aria-label="Lista de participantes">
+            <div class="list-header">
+              <div>
+                <h3 data-i18n="classListTitle">Lista de la clase</h3>
+                <p id="list-subtitle" class="muted small">0 peques apuntados</p>
+              </div>
+              <button id="btn-copy-status" type="button" class="btn btn-secondary btn-sm">
+                <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+                <span class="btn-label" data-i18n="copyList">Copiar lista</span>
+              </button>
+            </div>
+
+            <div class="list-filters" role="group" aria-label="Filtrar lista">
+              <button id="btn-filter-all" type="button" class="filter-chip is-active" data-i18n="filterAll">Todos</button>
+              <button id="btn-filter-pending" type="button" class="filter-chip" data-i18n="filterPending">Bizum pendiente</button>
+            </div>
+
+            <div id="participants-loading" class="loading-row hidden" data-i18n="loadingList">
+              Cargando lista…
+            </div>
+
+            <div id="participants-empty" class="empty-list hidden" data-i18n="emptyParticipants">
+              Aún no se ha apuntado ningún peque. ¡Sé el primero arriba!
+            </div>
+
+            <ul id="participants-list" class="participants-list"></ul>
+          </section>
+        </div>
+      </div>
+
+      <!-- Pestaña 2: Mi peque -->
+      <div id="view-my-child" class="tab-view stack-lg hidden">
+        <section id="my-child-card" class="card my-child-card" aria-label="Resumen de mi peque">
+          <div class="my-child-header">
+            <div class="my-child-info">
+              <span class="my-child-kicker" data-i18n="myChildKicker">Mi peque</span>
+              <h2 id="my-child-name" class="my-child-title">—</h2>
+              <p id="my-child-summary-text" class="muted small">—</p>
+            </div>
+            <div id="my-child-pending-box" class="pending-box">
+              <span id="my-child-pending-count" class="pending-count">0</span>
+              <span class="pending-label" data-i18n="pendingLabel">pendientes</span>
+            </div>
+          </div>
+
+          <div class="list-filters my-child-filters" role="tablist" aria-label="Filtrar cumpleaños de mi peque">
+            <button id="btn-my-child-filter-upcoming" type="button" class="filter-chip is-active" role="tab" aria-selected="true" data-i18n="myChildFilterUpcoming">Próximos</button>
+            <button id="btn-my-child-filter-pending" type="button" class="filter-chip" role="tab" aria-selected="false" data-i18n="myChildFilterPending">Pendientes</button>
+            <button id="btn-my-child-filter-past" type="button" class="filter-chip" role="tab" aria-selected="false" data-i18n="myChildFilterPast">Pasados</button>
+          </div>
+
+          <ul id="my-child-list" class="my-child-list"></ul>
+          <p id="my-child-empty" class="empty-list hidden" data-i18n="myChildEmpty">Todavía no está apuntado a ningún cumple.</p>
+        </section>
+      </div>
+    </main>
+
+    <!-- Barra de navegación inferior -->
+    <nav id="bottom-nav" class="bottom-nav" aria-label="Navegación principal">
+      <button id="tab-birthdays" type="button" class="nav-tab is-active" data-tab="birthdays" aria-current="page">
+        <span class="nav-icon" aria-hidden="true">🎂</span>
+        <span class="nav-label" data-i18n="navBirthdays">Cumples</span>
+      </button>
+      <button id="tab-my-child" type="button" class="nav-tab" data-tab="my-child">
+        <span class="nav-icon-wrap" aria-hidden="true">
+          <span class="nav-icon">👧</span>
+          <span id="nav-pending-badge" class="nav-badge hidden">0</span>
+        </span>
+        <span class="nav-label" data-i18n="navMyChild">Mi peque</span>
+      </button>
+    </nav>
+  </div>
+
+  <!-- Modal: Crear nuevo cumpleaños -->
+  <div id="admin-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="admin-modal-title">
+    <div class="modal-sheet">
+      <div class="modal-header">
+        <div>
+          <h2 id="admin-modal-title" data-i18n="modalTitle">Nuevo cumpleaños</h2>
+          <p class="muted small" data-i18n="modalSubtitle">Cualquier familia de la clase puede darlo de alta</p>
+        </div>
+        <button id="btn-close-modal" type="button" class="btn btn-icon" aria-label="Cerrar">✕</button>
+      </div>
+
+      <form id="admin-form" class="stack-md" novalidate>
+        <div class="field">
+          <label for="new-event-date" data-i18n="newDateLabel">Fecha</label>
+          <input id="new-event-date" type="date" required />
+        </div>
+
+        <div id="new-children-list" class="new-children-list"></div>
+
+        <button id="btn-add-birthday-child" type="button" class="btn btn-secondary btn-full" data-i18n="addAnotherChildBtn">
+          + Añadir otro cumpleañero
+        </button>
+
+        <div class="field">
+          <label for="new-notes" data-i18n="newNotesLabel">Lugar / notas breves (opcional)</label>
+          <textarea id="new-notes" rows="2" maxlength="300" placeholder="Ej. Parque Central, 17:30h. Avisad alergias." data-i18n-placeholder="newNotesPlaceholder"></textarea>
+        </div>
+
+        <p id="admin-error" class="form-error hidden" role="alert"></p>
+
+        <button id="btn-delete-event" type="button" class="btn btn-danger btn-full hidden" data-i18n="deleteBirthdayBtn">Borrar cumple</button>
+
+        <div class="modal-actions">
+          <button id="btn-cancel-modal" type="button" class="btn btn-secondary" data-i18n="cancelBtn">Cancelar</button>
+          <button id="admin-submit" type="submit" class="btn btn-primary" data-i18n="createBirthdayBtn">Crear cumple</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Ventana para elegir cumpleaños, con buscador -->
+  <div id="picker-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="picker-modal-title">
+    <div class="modal-sheet">
+      <div class="modal-header">
+        <h2 id="picker-modal-title" data-i18n="pickerTitle">Elige un cumpleaños</h2>
+        <button id="btn-close-picker" type="button" class="btn btn-icon" aria-label="Cerrar">✕</button>
+      </div>
+      <input id="picker-search" type="search" class="picker-search" autocomplete="off" data-i18n-placeholder="pickerSearchPlaceholder" placeholder="Buscar por nombre o fecha" />
+      <div class="list-filters" role="tablist" aria-label="Filtrar cumpleaños">
+        <button id="btn-picker-tab-active" type="button" class="filter-chip is-active" role="tab" aria-selected="true" data-i18n="bdayFilterActive">Próximos</button>
+        <button id="btn-picker-tab-past" type="button" class="filter-chip" role="tab" aria-selected="false" data-i18n="bdayFilterPast">Pasados</button>
+      </div>
+      <div id="picker-list" class="picker-list"></div>
+      <p id="picker-empty" class="empty-list hidden" data-i18n="pickerEmpty">No hay cumpleaños con ese texto.</p>
+    </div>
+  </div>
+
+  <!-- Aviso centrado de Bizums pendientes -->
+  <div id="pending-bizum-modal" class="modal-backdrop pending-modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="pending-modal-title">
+    <div class="pending-modal-card">
+      <div class="pending-modal-icon" aria-hidden="true">💸</div>
+      <h2 id="pending-modal-title" class="pending-modal-title" data-i18n="pendingModalTitle">¡Tienes Bizums pendientes!</h2>
+      <p id="pending-modal-text" class="pending-modal-text"></p>
+      <ul id="pending-modal-list" class="pending-modal-list"></ul>
+      <div class="pending-modal-actions">
+        <button id="btn-pending-go" type="button" class="btn btn-primary btn-full" data-i18n="pendingModalGoBtn">Ver en Mi peque</button>
+        <button id="btn-pending-close" type="button" class="btn btn-secondary btn-full" data-i18n="pendingModalCloseBtn">Ahora no</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Ventana de confirmación genérica (crear clase, quitar peque, borrar cumple) -->
+  <div id="confirm-modal" class="modal-backdrop pending-modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="confirm-modal-title">
+    <div class="pending-modal-card confirm-card">
+      <div id="confirm-modal-icon" class="pending-modal-icon" aria-hidden="true"></div>
+      <h2 id="confirm-modal-title" class="pending-modal-title"></h2>
+      <p id="confirm-modal-text" class="pending-modal-text"></p>
+      <div class="pending-modal-actions">
+        <button id="btn-confirm-ok" type="button" class="btn btn-primary btn-full"></button>
+        <button id="btn-confirm-cancel" type="button" class="btn btn-secondary btn-full" data-i18n="cancelBtn">Cancelar</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Notificación Toast -->
+  <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
+
+  <!-- Cliente oficial de Supabase vía CDN -->
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="config.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
