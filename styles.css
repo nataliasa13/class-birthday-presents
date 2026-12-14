@@ -833,6 +833,15 @@ textarea:focus {
   background: var(--surface-soft);
 }
 
+.btn-share {
+  min-width: 0;
+  padding: 0 10px;
+}
+
+.btn-share svg {
+  flex-shrink: 0;
+}
+
 .lock-card-top {
   display: flex;
   justify-content: flex-end;

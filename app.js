@@ -127,6 +127,10 @@
       toastLoadListErr: 'No se pudo actualizar la lista',
       toastUpdated: 'Datos actualizados',
       toastPhoneCopied: 'Teléfono {phone} copiado',
+      shareBtn: 'Compartir',
+      shareText: 'Entra en los cumples de la clase',
+      toastShareCopied: 'Enlace copiado',
+      toastShareError: 'No se pudo copiar el enlace',
       toastCopyFail: 'No se pudo copiar automáticamente',
       toastEditing: 'Editando a {name}',
       toastBizumPaid: 'Bizum de {name} marcado como pagado',
@@ -333,6 +337,10 @@
       toastLoadListErr: 'Could not refresh the list',
       toastUpdated: 'Data refreshed',
       toastPhoneCopied: 'Phone {phone} copied',
+      shareBtn: 'Share',
+      shareText: 'Join the class birthdays',
+      toastShareCopied: 'Link copied',
+      toastShareError: 'Could not copy the link',
       toastCopyFail: 'Could not copy automatically',
       toastEditing: 'Editing {name}',
       toastBizumPaid: '{name}’s Bizum marked as paid',
@@ -463,6 +471,7 @@
     btnNewBirthday: document.getElementById('btn-new-birthday'),
     btnLang: document.getElementById('btn-lang'),
     btnLangLock: document.getElementById('btn-lang-lock'),
+    btnShare: document.getElementById('btn-share'),
     viewBirthdays: document.getElementById('view-birthdays'),
     viewMyChild: document.getElementById('view-my-child'),
     tabBirthdays: document.getElementById('tab-birthdays'),
@@ -858,6 +867,29 @@
     if (rows.length > 0) lines.push('');
     lines.push(t('statusTextUpdated', { when: formatUpdatedAt() }));
     return lines.join('\n');
+  }
+
+  // Enlace directo a la clase: el mismo formato que el que usan las familias (#codigo=...).
+  // En móvil abre el menú de compartir (WhatsApp, etc.); si no existe, copia el enlace.
+  async function handleShare() {
+    if (!state.pin) return;
+    const url = `${window.location.origin}${window.location.pathname}#codigo=${encodeURIComponent(state.pin)}`;
+
+    if (navigator.share) {
+      try {
+        await navigator.share({ title: t('brandTitle'), text: t('shareText'), url });
+        return;
+      } catch (err) {
+        if (err && err.name === 'AbortError') return;
+      }
+    }
+
+    try {
+      await copyToClipboard(url);
+      showToast(t('toastShareCopied'));
+    } catch (err) {
+      showToast(t('toastShareError'));
+    }
   }
 
   async function copyTextWithFeedback(text, buttonEl, { successToast, labelKey }) {
@@ -2713,6 +2745,7 @@
 
     if (els.btnLang) els.btnLang.addEventListener('click', toggleLanguage);
     if (els.btnLangLock) els.btnLangLock.addEventListener('click', toggleLanguage);
+    if (els.btnShare) els.btnShare.addEventListener('click', handleShare);
 
     els.tabBirthdays.addEventListener('click', () => setActiveTab('birthdays'));
     els.tabMyChild.addEventListener('click', () => setActiveTab('my-child'));
